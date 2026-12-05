@@ -3,14 +3,13 @@
   "use strict";
 
   var root = document.getElementById("sbas-public-site");
-
-  if (!root) {
-    console.error("SBAS: Website container not found.");
-    return;
-  }
+  if (!root) return;
 
   var projectId = "sbas-2bfe2";
   var apiKey = "AIzaSyAQdGgN5WD1WQdmZvIZo7SNMeiBbycKagE";
+
+  var studentLoginURL =
+    "https://sonarbanglaadarshoschool.github.io/SBAS-Student-Portal/";
 
   var url =
     "https://firestore.googleapis.com/v1/projects/" +
@@ -21,14 +20,14 @@
   function escapeHTML(value) {
     return String(value == null ? "" : value).replace(
       /[&<>"']/g,
-      function (char) {
+      function (c) {
         return {
           "&": "&amp;",
           "<": "&lt;",
           ">": "&gt;",
           '"': "&quot;",
           "'": "&#39;"
-        }[char];
+        }[c];
       }
     );
   }
@@ -36,27 +35,20 @@
   function safeURL(value) {
     try {
       var parsed = new URL(String(value || "").trim());
-
-      if (
-        parsed.protocol === "https:" ||
-        parsed.protocol === "http:"
-      ) {
+      if (parsed.protocol === "https:" || parsed.protocol === "http:") {
         return parsed.href;
       }
     } catch (e) {}
-
     return "";
   }
 
   function getValue(field) {
     if (!field) return "";
-
     if ("stringValue" in field) return field.stringValue;
     if ("booleanValue" in field) return field.booleanValue;
     if ("integerValue" in field) return Number(field.integerValue);
     if ("doubleValue" in field) return Number(field.doubleValue);
     if ("timestampValue" in field) return field.timestampValue;
-
     return "";
   }
 
@@ -73,17 +65,17 @@
 
   function showError(message) {
     root.innerHTML =
-      '<div class="sbas-error">' +
+      '<div class="error">' +
         "<h2>Website Loading Failed</h2>" +
         "<p>" + escapeHTML(message) + "</p>" +
-        '<button onclick="window.location.reload()">Try Again</button>' +
+        '<button class="retry" onclick="window.location.reload()">Try Again</button>' +
       "</div>";
   }
 
   function render(data) {
     if (data.publicEnabled === false) {
       root.innerHTML =
-        '<div class="sbas-error">School website is temporarily unavailable.</div>';
+        '<div class="error">School website is temporarily unavailable.</div>';
       return;
     }
 
@@ -100,11 +92,14 @@
       safeURL(data.publicAdmissionURL) ||
       "https://sonarbanglaadarshoschool.github.io/sbas-school-management/admission.html";
 
+    var facebookURL = safeURL(data.publicFacebookURL);
+    var youtubeURL = safeURL(data.publicYoutubeURL);
+    var websiteURL = safeURL(data.publicWebsiteURL);
+
     var gallery = [];
 
     for (var i = 1; i <= 6; i++) {
       var image = safeURL(data["publicGallery" + i]);
-
       if (image) gallery.push(image);
     }
 
@@ -117,163 +112,210 @@
     }).join("");
 
     root.innerHTML =
-      '<header class="sbas-header">' +
-        '<div class="sbas-container sbas-head">' +
 
-          '<a class="sbas-brand" href="#home">' +
+      /* HEADER */
+      '<header class="site-header">' +
+        '<div class="wrap head">' +
+
+          '<a class="brand" href="#home">' +
             (logo
               ? '<img src="' + escapeHTML(logo) + '" alt="School Logo">'
               : "") +
-            "<span>" + escapeHTML(schoolName) + "</span>" +
-          "</a>" +
+            '<span>' +
+              '<strong>' + escapeHTML(schoolName) + '</strong>' +
+              '<small>Education • Discipline • Excellence</small>' +
+            '</span>' +
+          '</a>' +
 
-          '<nav class="sbas-nav">' +
+          '<button class="menu" type="button" aria-label="Open menu">☰ Menu</button>' +
+
+          '<nav class="nav">' +
             '<a href="#home">Home</a>' +
             '<a href="#about">About</a>' +
             '<a href="#notice">Notice</a>' +
             '<a href="#gallery">Gallery</a>' +
             '<a href="#contact">Contact</a>' +
-          "</nav>" +
+            '<a class="student-login" href="' +
+              escapeHTML(studentLoginURL) +
+              '">Student Login</a>' +
+          '</nav>' +
 
-        "</div>" +
-      "</header>" +
+        '</div>' +
+      '</header>' +
 
       '<main>' +
 
-        '<section id="home" class="sbas-hero">' +
-          '<div class="sbas-container">' +
+        /* HERO */
+        '<section id="home" class="hero"' +
+          (banner
+            ? ' style="background-image:linear-gradient(120deg,#092b45d9,#14577bb0),url(\'' +
+              escapeHTML(banner) + '\')"'
+            : '') +
+        '>' +
+
+          '<div class="wrap hero-inner">' +
             '<h1>' +
               escapeHTML(
                 data.publicHeroTitle ||
                 data.publicTitle ||
                 schoolName
               ) +
-            "</h1>" +
+            '</h1>' +
 
-            "<p>" +
+            '<p>' +
               escapeHTML(
                 data.publicHeroSubtitle ||
                 data.publicSubtitle ||
                 "Welcome to our school."
               ) +
-            "</p>" +
+            '</p>' +
 
             (data.publicAdmissionOpen === false
-              ? ""
-              : '<a class="sbas-button" href="' +
+              ? '<span class="btn white">Admission Closed</span>'
+              : '<a class="btn" href="' +
                 escapeHTML(admissionURL) +
-                '" target="_blank" rel="noopener">Online Admission</a>') +
+                '">Online Admission</a>') +
 
-          "</div>" +
-        "</section>" +
+            '<a class="btn white" href="' +
+              escapeHTML(studentLoginURL) +
+              '">Student Login</a>' +
 
+          '</div>' +
+        '</section>' +
+
+        /* NOTICE */
         (data.publicNotice
-          ? '<section id="notice" class="sbas-section">' +
-              '<div class="sbas-container">' +
-                "<h2>Notice & Announcements</h2>" +
-                '<div class="sbas-notice">' +
+          ? '<section id="notice" class="section soft">' +
+              '<div class="wrap">' +
+                '<h2>Notice & Announcements</h2>' +
+                '<div class="notice">' +
                   escapeHTML(data.publicNotice) +
-                "</div>" +
-              "</div>" +
-            "</section>"
-          : "") +
+                '</div>' +
+              '</div>' +
+            '</section>'
+          : '') +
 
-        '<section id="about" class="sbas-section">' +
-          '<div class="sbas-container">' +
-            "<h2>About Our School</h2>" +
+        /* ABOUT */
+        '<section id="about" class="section">' +
+          '<div class="wrap">' +
+            '<h2>About Our School</h2>' +
 
-            '<div class="sbas-about">' +
+            '<div class="about">' +
+
               (aboutImage
                 ? '<img src="' + escapeHTML(aboutImage) +
                   '" alt="School Campus" loading="lazy">'
-                : "") +
+                : '') +
 
-              "<p>" +
+              '<div class="about-copy">' +
                 escapeHTML(
                   data.publicAbout ||
                   ("Welcome to " + schoolName + ".")
                 ) +
-              "</p>" +
-            "</div>" +
+              '</div>' +
 
-          "</div>" +
-        "</section>" +
+            '</div>' +
+          '</div>' +
+        '</section>' +
 
+        /* GALLERY */
         (galleryHTML
-          ? '<section id="gallery" class="sbas-section sbas-soft">' +
-              '<div class="sbas-container">' +
-                "<h2>School Gallery</h2>" +
-                '<div class="sbas-gallery">' +
+          ? '<section id="gallery" class="section soft">' +
+              '<div class="wrap">' +
+                '<h2>School Gallery</h2>' +
+                '<div class="gallery">' +
                   galleryHTML +
-                "</div>" +
-              "</div>" +
-            "</section>"
-          : "") +
+                '</div>' +
+              '</div>' +
+            '</section>'
+          : '') +
 
-        '<section id="contact" class="sbas-section">' +
-          '<div class="sbas-container">' +
-            "<h2>Contact Us</h2>" +
+        /* CONTACT */
+        '<section id="contact" class="section contact">' +
+          '<div class="wrap">' +
+            '<h2>Contact Us</h2>' +
 
-            '<div class="sbas-contact">' +
+            '<div class="contact-grid">' +
 
-              "<div>" +
-                "<h3>Address</h3>" +
-                "<p>" + escapeHTML(data.publicAddress || "") + "</p>" +
-              "</div>" +
+              '<div class="contact-card">' +
+                '<b>Address</b>' +
+                '<p>' + escapeHTML(data.publicAddress || "") + '</p>' +
+              '</div>' +
 
-              "<div>" +
-                "<h3>Phone</h3>" +
-                "<p>" + escapeHTML(data.publicPhone || "") + "</p>" +
-                "<p>" + escapeHTML(data.publicEmail || "") + "</p>" +
-              "</div>" +
+              '<div class="contact-card">' +
+                '<b>Phone & Email</b>' +
+                '<p>' + escapeHTML(data.publicPhone || "") + '</p>' +
+                '<p>' + escapeHTML(data.publicEmail || "") + '</p>' +
+              '</div>' +
 
-              "<div>" +
-                "<h3>Admission</h3>" +
+              '<div class="contact-card">' +
+                '<b>Admission</b>' +
                 (data.publicAdmissionOpen === false
-                  ? "<p>Admission is currently closed.</p>"
-                  : '<a class="sbas-button" href="' +
+                  ? '<p>Admission is currently closed.</p>'
+                  : '<a class="btn" href="' +
                     escapeHTML(admissionURL) +
-                    '" target="_blank" rel="noopener">Apply Now</a>') +
-              "</div>" +
+                    '">Apply Now</a>') +
+              '</div>' +
 
-            "</div>" +
+            '</div>' +
 
-          "</div>" +
-        "</section>" +
+            '<div class="social">' +
+              (facebookURL
+                ? '<a href="' + escapeHTML(facebookURL) +
+                  '" target="_blank" rel="noopener">Facebook</a>'
+                : '') +
 
-      "</main>" +
+              (youtubeURL
+                ? '<a href="' + escapeHTML(youtubeURL) +
+                  '" target="_blank" rel="noopener">YouTube</a>'
+                : '') +
 
-      '<footer class="sbas-footer">' +
-        "© " + new Date().getFullYear() +
-        " " + escapeHTML(schoolName) +
-        ". All Rights Reserved." +
-      "</footer>";
+              (websiteURL
+                ? '<a href="' + escapeHTML(websiteURL) +
+                  '" target="_blank" rel="noopener">Website</a>'
+                : '') +
+            '</div>' +
 
-    var hero = root.querySelector(".sbas-hero");
+          '</div>' +
+        '</section>' +
 
-    if (hero && banner) {
-      hero.style.backgroundImage =
-        "linear-gradient(rgba(8,35,60,.78),rgba(8,35,60,.65)),url('" +
-        banner.replace(/'/g, "%27") +
-        "')";
+      '</main>' +
+
+      /* FOOTER */
+      '<footer class="footer">' +
+        '© ' + new Date().getFullYear() +
+        ' ' + escapeHTML(schoolName) +
+        '. All Rights Reserved.' +
+      '</footer>';
+
+    /* MOBILE MENU */
+    var menuButton = root.querySelector(".menu");
+    var nav = root.querySelector(".nav");
+
+    if (menuButton && nav) {
+      menuButton.addEventListener("click", function () {
+        nav.classList.toggle("open");
+      });
+
+      nav.querySelectorAll("a").forEach(function (link) {
+        link.addEventListener("click", function () {
+          nav.classList.remove("open");
+        });
+      });
     }
   }
 
   function loadWebsite() {
     root.innerHTML =
-      '<div class="sbas-loading">Loading school website...</div>';
+      '<div class="loading">Loading school website...</div>';
 
-    var controller =
-      window.AbortController
-        ? new AbortController()
-        : null;
+    var controller = window.AbortController
+      ? new AbortController()
+      : null;
 
     var timer = setTimeout(function () {
       if (controller) controller.abort();
-
-      showError(
-        "Firebase response timeout. Please check your internet connection."
-      );
+      showError("Firebase response timeout. Please check your internet connection.");
     }, 15000);
 
     fetch(url, {
@@ -292,8 +334,7 @@
                 : "";
 
             throw new Error(
-              "Firebase HTTP " +
-              response.status +
+              "Firebase HTTP " + response.status +
               (detail ? ": " + detail : "")
             );
           });
@@ -314,7 +355,6 @@
       })
       .catch(function (error) {
         clearTimeout(timer);
-
         console.error("SBAS Website Error:", error);
 
         showError(
@@ -324,11 +364,9 @@
   }
 
   if (document.readyState === "loading") {
-    document.addEventListener(
-      "DOMContentLoaded",
-      loadWebsite,
-      { once: true }
-    );
+    document.addEventListener("DOMContentLoaded", loadWebsite, {
+      once: true
+    });
   } else {
     loadWebsite();
   }
